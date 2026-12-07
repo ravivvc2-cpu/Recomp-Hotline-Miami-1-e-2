@@ -34,7 +34,11 @@ jobs:
         env:
           ANDROID_NATIVE_LIB: ${{ github.workspace }}/target/aarch64-linux-android/release/libhmjni.so
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          for d in "$ANDROID_HOME"/build-tools/*/; do case "$d" in *beta*|*rc*) continue;; esac; [ -x "$d/aapt2" ] && BUILD_TOOLS=${d%/}; done
+          export BUILD_TOOLS
+          echo "ANDROID_JAR=$ANDROID_JAR BUILD_TOOLS=$BUILD_TOOLS"
           bash android/build-apk.sh
       - uses: actions/upload-artifact@v4
         with:
