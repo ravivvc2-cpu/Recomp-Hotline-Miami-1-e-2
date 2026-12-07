@@ -1,0 +1,36 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -o hotline-recomp-github.zip
+      - name: Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build native lib
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: cargo build --release --target aarch64-linux-android -p hmjni
+      - name: Build APK
+        env:
+          ANDROID_NATIVE_LIB: ${{ github.workspace }}/target/aarch64-linux-android/release/libhmjni.so
+        run: bash android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotline-recomp-apk
+          path: android/build/manual/hotline-recomp.apk
+          
