@@ -32,7 +32,10 @@ jobs:
       - name: Build APK
         env:
           ANDROID_NATIVE_LIB: ${{ github.workspace }}/target/aarch64-linux-android/release/libhmjni.so
-        run: bash android/build-apk.sh
+        run: |
+          export ANDROID_JAR="$(echo "$ANDROID_HOME"/platforms/android-*/android.jar | head -n1)"
+          echo "ANDROID_JAR=$ANDROID_JAR"
+          bash android/build-apk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: hotline-recomp-apk
