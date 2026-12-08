@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip source
-        run: unzip -o hotline-recomp-41360ee.zip
+        run: unzip -o "hotline-recomp-41360ee (2).zip"
       - name: Rust Android target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -44,4 +44,3 @@ jobs:
         with:
           name: hotline-recomp-apk
           path: android/build/manual/hotline-recomp.apk
-          
