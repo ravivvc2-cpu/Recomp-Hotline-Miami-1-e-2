@@ -1,0 +1,47 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -o hotline-recomp-41360ee.zip
+      - name: Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build native lib
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+          export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+          export CXX_aarch64_linux_android="${CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER}++"
+          export AR_aarch64_linux_android="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          cargo build --release --target aarch64-linux-android -p hmjni
+      - name: Build APK
+        env:
+          ANDROID_NATIVE_LIB: ${{ github.workspace }}/target/aarch64-linux-android/release/libhmjni.so
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          for d in "$ANDROID_HOME"/build-tools/*/; do case "$d" in *beta*|*rc*) continue;; esac; [ -x "$d/aapt2" ] && BUILD_TOOLS=${d%/}; done
+          export BUILD_TOOLS
+          echo "ANDROID_JAR=$ANDROID_JAR BUILD_TOOLS=$BUILD_TOOLS"
+          bash android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotline-recomp-apk
+          path: android/build/manual/hotline-recomp.apk
+          
